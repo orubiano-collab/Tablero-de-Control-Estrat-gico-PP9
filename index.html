@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tablero PP8 · NNA Escolarizados en Riesgo · Rebolo · GESEG</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+:root {
+  /* ── Nueva identidad visual 2025 ── */
+  --navy:#002855;--navy2:#001a3d;--navy3:#003070;--cobalt:#0057A8;--cobalt-bg:rgba(0,87,168,.08);--cobalt-brd:rgba(0,87,168,.25);
+  --gold:#C8A84B;--gold-l:#e8c96d;--gold-bg:rgba(200,168,75,.12);--gold-brd:rgba(200,168,75,.3);
+  /* Cuerpo: fondo gris claro, tarjetas blancas */
+  --bg:#F4F4F4;--card-bg:#FFFFFF;--card-brd:#DDE1E7;--brd2:#E8EAED;
+  --ink:#1A2840;--ink2:#5A6B85;--ink3:#94A0B3;
+  --baja:#1A7A4A;--baja-bg:rgba(26,122,74,.10);
+  --media:#E06B1A;--media-bg:rgba(224,107,26,.10);
+  --alta:#C0392B;--alta-bg:rgba(192,57,43,.10);
+  --crit:#8E2418;--crit-bg:rgba(142,36,24,.12);
+  --r:10px;--r2:16px;--r3:22px;--sh:0 1px 6px rgba(0,40,85,.08);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{font-family:'Montserrat',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;font-size:14px;line-height:1.6;}
+.stripe{height:3px;background:linear-gradient(90deg,var(--cobalt),var(--gold),var(--navy3),var(--gold),var(--cobalt));background-size:300% 100%;animation:sh 6s linear infinite;}
+@keyframes sh{0%{background-position:0%}100%{background-position:300%}}
+.topbar{background:linear-gradient(135deg,var(--navy2) 0%,var(--navy) 55%,var(--cobalt) 100%);border-bottom:3px solid var(--gold);padding:12px 32px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;position:sticky;top:3px;z-index:300;}
+.tb-left{display:flex;align-items:center;gap:14px;}
+.tb-logo{display:flex;align-items:center;gap:8px;}
+.tb-logo-mark{width:36px;height:36px;border-radius:8px;background:rgba(255,255,255,.1);border:1px solid var(--gold-brd);display:flex;align-items:center;justify-content:center;font-size:1.2em;}
+.tb-brand-name{font-size:.88em;font-weight:800;color:var(--gold-l);letter-spacing:.04em;line-height:1.1;}
+.tb-brand-sub{font-size:.7em;font-weight:400;color:rgba(255,255,255,.55);display:block;}
+.tb-divider{width:1px;height:28px;background:rgba(255,255,255,.18);}
+.tb-title{font-size:.88em;font-weight:600;color:#fff;}
+.tb-loc{font-size:.72em;color:rgba(255,255,255,.6);}
+.tb-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.tb-status{display:flex;align-items:center;gap:6px;padding:5px 12px;border-radius:20px;font-size:.72em;font-weight:600;background:rgba(26,122,74,.25);border:1px solid rgba(26,122,74,.5);color:#7ee0ad;}
+.tb-status.err{background:rgba(142,36,24,.3);border-color:rgba(142,36,24,.55);color:#ff9b8a;}
+.tb-status.loading{background:rgba(224,107,26,.25);border-color:rgba(224,107,26,.5);color:#ffc794;}
+.status-dot{width:7px;height:7px;border-radius:50%;background:currentColor;animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.tb-update{font-size:.7em;color:rgba(255,255,255,.55);}
+.btn-refresh{padding:7px 14px;background:rgba(255,255,255,.1);border:1px solid var(--gold-brd);border-radius:8px;color:var(--gold-l);font-family:'Montserrat',sans-serif;font-size:.78em;font-weight:600;cursor:pointer;transition:all .2s;}
+.btn-refresh:hover{background:rgba(255,255,255,.18);}
+.btn-refresh:disabled{opacity:.5;cursor:not-allowed;}
+.btn-refresh .spin{display:none;}
+.btn-refresh.spinning .spin{display:inline;animation:spin 1s linear infinite;}
+.btn-refresh.spinning .icon{display:none;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.alert-banner{background:var(--crit-bg);border:1px solid rgba(142,36,24,.3);border-left:4px solid var(--crit);margin:12px 24px 0;border-radius:var(--r);padding:13px 20px;align-items:center;gap:12px;font-size:.85em;color:var(--crit);display:none;}
+.alert-banner.vis{display:flex;}
+.alert-banner strong{color:var(--crit);}
+.wrap{max-width:1600px;margin:0 auto;padding:20px 24px 60px;}
+.kpi-strip{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:20px;}
+@media(max-width:1100px){.kpi-strip{grid-template-columns:repeat(3,1fr);}}
+@media(max-width:680px){.kpi-strip{grid-template-columns:repeat(2,1fr);}}
+.kpi-card{background:var(--card-bg);border:1px solid var(--card-brd);border-radius:var(--r2);padding:18px 20px;position:relative;overflow:hidden;transition:transform .2s;}
+.kpi-card:hover{transform:translateY(-2px);}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--kpi-color,var(--gold));}
+.kpi-label{font-size:.68em;font-weight:600;text-transform:uppercase;letter-spacing:.09em;color:var(--ink3);margin-bottom:8px;}
+.kpi-num{font-size:2.2em;font-weight:800;color:var(--kpi-color,var(--gold));line-height:1;margin-bottom:4px;}
+.kpi-sub{font-size:.72em;color:var(--ink3);}
+.kpi-icon{position:absolute;right:16px;top:16px;font-size:1.6em;opacity:.25;}
+.grid-main{display:grid;grid-template-columns:1fr 420px;gap:18px;margin-bottom:18px;}
+@media(max-width:1200px){.grid-main{grid-template-columns:1fr;}}
+.grid-mid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px;}
+@media(max-width:900px){.grid-mid{grid-template-columns:1fr;}}
+.card{background:var(--card-bg);border:1px solid var(--card-brd);border-radius:var(--r3);box-shadow:var(--sh);overflow:hidden;}
+.card-hdr{padding:16px 22px;border-bottom:1px solid var(--brd2);display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.card-hdr-left{display:flex;align-items:center;gap:10px;}
+.c-ico{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.1em;flex-shrink:0;}
+.ci-gold{background:var(--gold-bg);border:1px solid var(--gold-brd);}
+.ci-red{background:var(--crit-bg);border:1px solid rgba(142,36,24,.25);}
+.ci-blue{background:rgba(0,87,168,.15);border:1px solid rgba(0,87,168,.3);}
+.card-tag{font-size:.65em;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--ink3);}
+.card-title{font-size:.9em;font-weight:700;color:var(--ink);}
+.card-badge{padding:3px 10px;border-radius:20px;font-size:.67em;font-weight:700;}
+.card-body{padding:20px 22px;}
+/* MAP */
+.map-container{position:relative;}
+#map{height:500px;border-radius:0 0 var(--r3) var(--r3);}
+.leaflet-container{background:#001a3d;}
+/* ── MAP DEBUG PANEL ── */
+#mapDebug{
+  position:absolute;bottom:12px;left:12px;z-index:1000;
+  background:rgba(0,10,30,.88);border:1px solid rgba(200,168,75,.35);
+  border-radius:8px;padding:8px 12px;font-size:.72em;
+  font-family:'Montserrat',sans-serif;color:rgba(255,255,255,.8);
+  backdrop-filter:blur(4px);min-width:180px;line-height:1.7;
+}
+#mapDebug .drow{display:flex;justify-content:space-between;gap:12px;}
+#mapDebug .dlbl{color:rgba(255,255,255,.45);}
+#mapDebug .dval{font-weight:700;}
+#mapDebug .dval.ok{color:#4ade8a;}
+#mapDebug .dval.warn{color:#ffb066;}
+#mapDebug .dval.err{color:#ff7a68;}
+/* SEMAFORO */
+.semaforo-wrap{padding:24px 22px;display:flex;flex-direction:column;align-items:center;}
+.sem-ring{width:130px;height:130px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-direction:column;margin-bottom:12px;transition:all .4s;}
+.sem-ring.baja{background:rgba(26,122,74,.12);border:3px solid var(--baja);}
+.sem-ring.media{background:rgba(224,107,26,.12);border:3px solid var(--media);}
+.sem-ring.alta{background:rgba(192,57,43,.12);border:3px solid var(--alta);}
+.sem-ring.critica{background:rgba(142,36,24,.15);border:3px solid var(--crit);animation:semPulse 2s infinite;}
+@keyframes semPulse{0%,100%{box-shadow:0 0 0 0 rgba(142,36,24,.35)}50%{box-shadow:0 0 0 14px rgba(142,36,24,0)}}
+.sem-ico{font-size:2.5em;line-height:1;}
+.sem-level{font-size:.78em;font-weight:700;letter-spacing:.1em;margin-top:4px;}
+.sem-ring.baja .sem-level{color:var(--baja);}
+.sem-ring.media .sem-level{color:var(--media);}
+.sem-ring.alta .sem-level{color:var(--alta);}
+.sem-ring.critica .sem-level{color:var(--crit);}
+.sem-desc{font-size:.78em;color:var(--ink3);text-align:center;max-width:200px;line-height:1.5;margin-top:10px;}
+.sem-score{font-size:1.4em;font-weight:800;color:var(--ink);margin-bottom:2px;}
+.sem-score-lbl{font-size:.68em;color:var(--ink3);}
+/* DONUT */
+.donut-wrap{position:relative;width:160px;height:160px;margin:0 auto 14px;}
+.donut-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.donut-center-num{font-size:1.6em;font-weight:800;color:var(--ink);}
+.donut-center-lbl{font-size:.65em;color:var(--ink3);}
+.donut-legend{display:grid;grid-template-columns:1fr 1fr;gap:7px;}
+.dl-item{display:flex;align-items:center;gap:7px;font-size:.75em;}
+.dl-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+.dl-label{color:var(--ink2);}
+.dl-count{font-weight:700;color:var(--ink);margin-left:auto;}
+.chart-wrap{position:relative;padding:4px 0;}
+canvas{max-width:100%;}
+/* TABLE */
+.data-table{width:100%;border-collapse:collapse;font-size:.8em;}
+.data-table th{background:rgba(0,87,168,.06);padding:9px 13px;text-align:left;font-weight:600;color:var(--ink3);font-size:.7em;text-transform:uppercase;letter-spacing:.07em;white-space:nowrap;}
+.data-table td{padding:9px 13px;border-top:1px solid var(--brd2);color:var(--ink2);vertical-align:middle;}
+.data-table tr:hover td{background:rgba(0,87,168,.03);}
+.data-table td.mono{font-family:monospace;font-size:.85em;color:var(--cobalt);}
+.urg-pill{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:.75em;font-weight:700;}
+.up-baja{background:var(--baja-bg);color:var(--baja);}
+.up-media{background:var(--media-bg);color:var(--media);}
+.up-alta{background:var(--alta-bg);color:var(--alta);}
+.up-critica{background:var(--crit-bg);color:var(--crit);}
+.score-bar-wrap{display:flex;align-items:center;gap:7px;}
+.score-bar{height:5px;border-radius:3px;background:rgba(0,0,0,.07);flex:1;overflow:hidden;}
+.score-bar-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--baja),var(--media),var(--crit));}
+/* RESP */
+.resp-grid{display:flex;flex-direction:column;gap:12px;}
+.resp-card{border-radius:var(--r2);padding:16px 20px;border:1px solid;position:relative;overflow:hidden;}
+.resp-card.rc-crit{background:var(--crit-bg);border-color:rgba(142,36,24,.25);}
+.resp-card.rc-alta{background:var(--alta-bg);border-color:rgba(192,57,43,.22);}
+.resp-card.rc-media{background:var(--media-bg);border-color:rgba(224,107,26,.22);}
+.resp-priority{font-size:.67em;font-weight:800;letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px;}
+.rc-crit .resp-priority{color:var(--crit);}
+.rc-alta .resp-priority{color:var(--alta);}
+.rc-media .resp-priority{color:var(--media);}
+.resp-title{font-size:.9em;font-weight:700;color:var(--ink);margin-bottom:6px;}
+.resp-entity{font-size:.75em;font-weight:600;color:#9a7d2e;margin-bottom:6px;}
+.resp-action{font-size:.8em;color:var(--ink2);line-height:1.55;}
+.resp-metric{font-size:.72em;color:var(--ink3);margin-top:6px;font-style:italic;}
+.resp-num{position:absolute;right:16px;top:12px;font-size:2em;font-weight:800;opacity:.06;color:var(--ink);}
+/* MANIF BARS */
+.m-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--brd2);}
+.m-row:last-child{border-bottom:none;}
+.m-label{font-size:.75em;color:var(--ink2);width:140px;flex-shrink:0;}
+.m-bar-wrap{flex:1;height:8px;background:rgba(0,0,0,.07);border-radius:4px;overflow:hidden;}
+.m-bar-fill{height:100%;border-radius:4px;transition:width .6s ease;}
+.m-val{font-size:.75em;font-weight:700;width:36px;text-align:right;}
+/* LOADING */
+.loading-overlay{display:none;position:fixed;inset:0;background:rgba(0,28,55,.7);backdrop-filter:blur(8px);z-index:500;align-items:center;justify-content:center;flex-direction:column;gap:16px;}
+.loading-overlay.vis{display:flex;}
+.loading-spinner{width:48px;height:48px;border:3px solid rgba(200,168,75,.2);border-top-color:var(--gold);border-radius:50%;animation:spin 1s linear infinite;}
+.loading-text{font-size:.85em;color:rgba(255,255,255,.75);}
+.empty-state{text-align:center;padding:40px 20px;color:var(--ink3);}
+.empty-state .es-ico{font-size:2.5em;margin-bottom:12px;}
+.empty-state p{font-size:.85em;}
+.footer{border-top:1px solid var(--card-brd);padding:16px 32px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:.72em;color:var(--ink3);}
+.footer strong{color:var(--navy);}
+/* LEAFLET TOOLTIP REBOLO */
+.rebolo-tip{background:rgba(0,20,50,.9)!important;border:1px solid rgba(200,168,75,.5)!important;border-radius:6px!important;padding:5px 10px!important;color:#fff!important;font-family:Montserrat,sans-serif!important;font-size:12px!important;box-shadow:0 2px 10px rgba(0,0,0,.5)!important;}
+.rebolo-tip::before{display:none!important;}
+.pp8-popup .leaflet-popup-content-wrapper{background:transparent!important;padding:0!important;box-shadow:0 4px 20px rgba(0,0,0,.7)!important;border:1px solid rgba(200,168,75,.35)!important;border-radius:10px!important;}
+.pp8-popup .leaflet-popup-tip{background:#001833!important;}
+.pp8-popup .leaflet-popup-content{margin:0!important;}
+</style>
+</head>
+<body>
+<div class="stripe"></div>
+
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loading-spinner"></div>
+  <div class="loading-text" id="loadingText">Cargando datos desde Google Sheets...</div>
+</div>
+
+<div class="topbar">
+  <div class="tb-left">
+    <div class="tb-logo">
+      <div style="background:#fff;border-radius:7px;padding:6px 14px;display:flex;align-items:center;box-shadow:0 1px 6px rgba(0,0,0,.18);">
+        <div style="display:flex;flex-direction:column;align-items:center;line-height:1.2;">
+          <span style="font-weight:800;font-size:1.2em;color:var(--navy);letter-spacing:.05em;">GESEG</span>
+          <span style="font-size:.55em;font-weight:600;color:var(--cobalt);letter-spacing:.03em;">Gestión de la Seguridad S.A.S.</span>
+        </div>
+      </div>
+    </div>
+    <div class="tb-divider"></div>
+    <div>
+      <div class="tb-title">Tablero de Control Estratégico · PP8</div>
+      <div class="tb-loc">📍 Barrio Rebolo · Localidad Suroriente · Barranquilla 2026</div>
+    </div>
+  </div>
+  <div class="tb-right">
+    <div class="tb-update" id="lastUpdateLabel">Sin datos</div>
+    <div class="tb-status" id="statusBadge"><span class="status-dot"></span><span id="statusText">Conectando...</span></div>
+    <button class="btn-refresh" id="btnRefresh" onclick="cargarDatos()">
+      <span class="icon">↻</span><span class="spin">⟳</span> Actualizar
+    </button>
+  </div>
+</div>
+
+<div class="alert-banner" id="alertBanner">
+  <span style="font-size:1.3em">🚨</span>
+  <span id="alertText"><strong>ALERTA:</strong> Se detectaron sectores en estado CRÍTICO.</span>
+</div>
+
+<div class="wrap">
+
+  <!-- KPI STRIP -->
+  <div class="kpi-strip">
+    <div class="kpi-card" style="--kpi-color:var(--gold)">
+      <div class="kpi-icon">📋</div>
+      <div class="kpi-label">Total levantamientos</div>
+      <div class="kpi-num" id="kpi-total">—</div>
+      <div class="kpi-sub">fichas registradas</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color:var(--crit)">
+      <div class="kpi-icon">🔴</div>
+      <div class="kpi-label">Urgencias críticas</div>
+      <div class="kpi-num" id="kpi-criticas">—</div>
+      <div class="kpi-sub" id="kpi-criticas-pct">— del total</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color:var(--alta)">
+      <div class="kpi-icon">🟠</div>
+      <div class="kpi-label">Urgencias altas</div>
+      <div class="kpi-num" id="kpi-altas">—</div>
+      <div class="kpi-sub" id="kpi-altas-pct">— del total</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color:#0057A8">
+      <div class="kpi-icon">📊</div>
+      <div class="kpi-label">Score promedio</div>
+      <div class="kpi-num" id="kpi-score">—</div>
+      <div class="kpi-sub">de 18 puntos máx.</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color:var(--baja)">
+      <div class="kpi-icon">📍</div>
+      <div class="kpi-label">Puntos en mapa</div>
+      <div class="kpi-num" id="kpi-geo">—</div>
+      <div class="kpi-sub" id="kpi-geo-sub">georreferenciados</div>
+    </div>
+  </div>
+
+  <!-- MAPA + SEMÁFORO -->
+  <div class="grid-main">
+    <div class="card">
+      <div class="card-hdr">
+        <div class="card-hdr-left">
+          <div class="c-ico ci-blue">🗺️</div>
+          <div><div class="card-tag">Georreferenciación · Visitas de campo</div><div class="card-title">Distribución espacial de levantamientos PP8 · Barrio Rebolo</div></div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <span style="font-size:.7em;color:var(--baja)">⬤ Baja</span>
+          <span style="font-size:.7em;color:var(--media)">⬤ Media</span>
+          <span style="font-size:.7em;color:var(--alta)">⬤ Alta</span>
+          <span style="font-size:.7em;color:var(--crit)">⬤ Crítica</span>
+          <span style="font-size:.7em;color:var(--ink3)">|</span>
+          <span id="mapLegendCounts" style="font-size:.7em;color:var(--ink3);">sin datos</span>
+        </div>
+      </div>
+      <div class="map-container">
+        <div id="map"></div>
+        <!-- PANEL DIAGNÓSTICO DEL MAPA -->
+        <div id="mapDebug">
+          <div style="font-size:.75em;font-weight:700;color:var(--gold);margin-bottom:4px;">📍 Geo-diagnóstico</div>
+          <div class="drow"><span class="dlbl">Registros cargados</span><span class="dval" id="dbg-total">—</span></div>
+          <div class="drow"><span class="dlbl">Con coordenadas</span><span class="dval ok" id="dbg-geo">—</span></div>
+          <div class="drow"><span class="dlbl">Sin coordenadas</span><span class="dval warn" id="dbg-nogeo">—</span></div>
+          <div class="drow"><span class="dlbl">Polígono GeoJSON</span><span class="dval" id="dbg-poly">Cargando...</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:18px;">
+      <div class="card">
+        <div class="card-hdr">
+          <div class="card-hdr-left">
+            <div class="c-ico ci-gold">🚦</div>
+            <div><div class="card-tag">Diagnóstico general</div><div class="card-title">Estado del Barrio Rebolo</div></div>
+          </div>
+        </div>
+        <div class="semaforo-wrap">
+          <div class="sem-ring critica" id="semRing">
+            <div class="sem-ico" id="semIco">🔴</div>
+            <div class="sem-level" id="semLevel">CRÍTICA</div>
+          </div>
+          <div class="sem-score" id="semScore">—</div>
+          <div class="sem-score-lbl">Score promedio / 18 puntos</div>
+          <div class="sem-desc" id="semDesc">Cargando...</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-hdr">
+          <div class="card-hdr-left">
+            <div class="c-ico ci-gold">📊</div>
+            <div><div class="card-tag">Distribución</div><div class="card-title">Niveles de urgencia</div></div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="donut-wrap">
+            <canvas id="donutChart"></canvas>
+            <div class="donut-center">
+              <div class="donut-center-num" id="donutTotal">—</div>
+              <div class="donut-center-lbl">registros</div>
+            </div>
+          </div>
+          <div class="donut-legend" id="donutLegend"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MANIFESTACIONES + TENDENCIA -->
+  <div class="grid-mid">
+    <div class="card">
+      <div class="card-hdr">
+        <div class="card-hdr-left">
+          <div class="c-ico ci-red">⚠️</div>
+          <div><div class="card-tag">Las 6 manifestaciones</div><div class="card-title">Nivel de presencia promedio — NNA Escolarizados en Riesgo</div></div>
+        </div>
+        <span class="card-badge" style="background:var(--crit-bg);color:var(--crit);font-size:.68em;">0=No presente · 3=Alta</span>
+      </div>
+      <div class="card-body" id="manifBars">
+        <div class="empty-state"><div class="es-ico">📊</div><p>Cargando...</p></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-hdr">
+        <div class="card-hdr-left">
+          <div class="c-ico ci-gold">📈</div>
+          <div><div class="card-tag">Tendencia</div><div class="card-title">Levantamientos por período</div></div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="chart-wrap" style="height:260px;"><canvas id="trendChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ALERTAS -->
+  <div class="card" style="margin-bottom:18px;">
+    <div class="card-hdr">
+      <div class="card-hdr-left">
+        <div class="c-ico ci-red">🚨</div>
+        <div><div class="card-tag">Alertas activas</div><div class="card-title">Registros CRÍTICO y ALTO — requieren acción institucional</div></div>
+      </div>
+      <span class="card-badge" id="alertasCount" style="background:var(--crit-bg);color:var(--crit);">0 alertas</span>
+    </div>
+    <div class="card-body" style="padding:0;overflow-x:auto;">
+      <table class="data-table">
+        <thead><tr>
+          <th>Código</th><th>Fecha</th><th>Sector</th><th>Score</th>
+          <th>M1</th><th>M2</th><th>M3</th>
+          <th>Urgencia</th><th>Acciones</th>
+        </tr></thead>
+        <tbody id="alertasBody">
+          <tr><td colspan="9" style="text-align:center;padding:24px;color:var(--ink3);">Cargando...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- RESPUESTA ESTRATÉGICA -->
+  <div class="card">
+    <div class="card-hdr">
+      <div class="card-hdr-left">
+        <div class="c-ico ci-gold">🎯</div>
+        <div><div class="card-tag">Motor de respuesta estratégica</div><div class="card-title">Recomendaciones automáticas basadas en el diagnóstico territorial</div></div>
+      </div>
+      <span class="card-badge" style="background:var(--gold-bg);color:var(--gold);font-size:.7em;">Generadas desde los datos PP8</span>
+    </div>
+    <div class="card-body">
+      <div class="resp-grid" id="respGrid">
+        <div class="empty-state"><div class="es-ico">🎯</div><p>Cargando análisis estratégico...</p></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="footer">
+  <div>
+    <strong>GESEG</strong> · Tablero PP8 · NNA Escolarizados en Riesgo · Barrio Rebolo · OSCC Barranquilla 2026<br>
+    <span style="font-size:.85em;color:var(--ink3);">
+      Autoría: Omar Rubiano Castro · CONVIVE 360 · Alcaldía Local de Barranquilla<br>
+      Ficha de levantamiento: PP8 · NNA Escolarizados en Riesgo · 6 manifestaciones · Score máx. 18 pts
+    </span>
+  </div>
+  <div>Actualización automática cada 5 min · Uso institucional</div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════
+// CONFIG — cambia solo la URL del Apps Script
+// ═══════════════════════════════════════════════════
+// URL única compartida por los 8 formularios + 8 tableros (un solo backend, múltiples hojas)
+let SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbykcqdIWNq0jor_Y0xbSDvDaO_HmxJBkbEqlmQwxgAcjdtZ-_YVB-tm6L1wSJTvSKLH/exec';
+const REFRESH_INTERVAL = 5 * 60 * 1000;
+
+// GeoJSON URL CORRECTA (sin .geojson)
+const GEOJSON_URL = 'https://raw.githubusercontent.com/panchicore/barranquilla_geojson/refs/heads/main/BAQ_Neighborhood_Blocks';
+
+// ═══════════════════════════════════════════════════
+// CONSTANTES
+// ═══════════════════════════════════════════════════
+const LEVEL_SCORE = {'No presente':0,'Leve':1,'Moderada':2,'Alta':3,
+  'no-presente':0,'leve':1,'moderada':2,'alta':3};
+function lvlNorm(v){ if(!v) return 0; return LEVEL_SCORE[v] ?? LEVEL_SCORE[String(v).toLowerCase()] ?? 0; }
+const M_FIELDS = [
+  'm1_nivel',
+  'm2_nivel',
+  'm3_nivel',
+  'm4_nivel',
+  'm5_nivel',
+  'm6_nivel'
+];
+const M_LABELS = [
+  'Agresiones Dentro/Fuera Colegio',
+  'Reflejo Machismo/Violencia Fam.',
+  'Solicitudes Rectores',
+  'Deterioro Equipamientos',
+  'Grupos Limitan Acceso',
+  'Amenazas Informales Docentes'
+];
+const URG_COLOR = {BAJA:'#1A7A4A',MEDIA:'#E06B1A',ALTA:'#C0392B','CRÍTICA':'#8E2418'};
+const URG_CLASS = {BAJA:'up-baja',MEDIA:'up-media',ALTA:'up-alta','CRÍTICA':'up-critica'};
+
+// ═══════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════
+let state = {raw:[],loading:false,lastUpdate:null,error:null};
+let charts = {};
+let leafletMap = null;
+let markersLayer = null;
+let refreshTimer = null;
+
+// ═══════════════════════════════════════════════════
+// PARSECOORD — maneja TODOS los formatos posibles:
+//   "10.970.336"  → 10.970336
+//   "10.970336"   → 10.970336
+//   "10970336"    → 10.970336  (entero largo)
+//   "10970.336"   → 10.970336  (miles.decimal de GSheets)
+//   "-74.781.063" → -74.781063
+//   "-74781063"   → -74.781063
+// ═══════════════════════════════════════════════════
+function parseCoord(v) {
+  if (v === null || v === undefined || v === '') return NaN;
+  let s = String(v).trim().replace(',', '.');
+  if (!s || s === '-' || s === '.') return NaN;
+
+  // Múltiples puntos: "10.970.336" → "10.970336"
+  const dots = (s.match(/\./g) || []).length;
+  if (dots > 1) {
+    const firstDot = s.indexOf('.');
+    s = s.slice(0, firstDot + 1) + s.slice(firstDot + 1).replace(/\./g, '');
+  }
+
+  let n = parseFloat(s);
+  if (isNaN(n)) return NaN;
+
+  // Si el valor es muy grande (Google Sheets quitó puntos o comas):
+  // ej: 10970336 → dividir hasta obtener un valor en rango de coordenada
+  if (Math.abs(n) > 1000) {
+    for (const div of [1000000, 100000, 10000, 1000]) {
+      const t = n / div;
+      // Latitudes Barranquilla ~10.96, longitudes ~-74.78
+      if (Math.abs(t) > 8 && Math.abs(t) < 82) return t;
+    }
+  }
+  return n;
+}
+
+// Validación: coordenadas en el área de Barranquilla/Rebolo
+function isValidCoord(lat, lng) {
+  return !isNaN(lat) && !isNaN(lng) &&
+    lat  > 10.0 && lat  < 12.0 &&
+    lng  > -75.5 && lng < -74.0;
+}
+
+// ═══════════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════════
+function getUrgKey(str) {
+  if (!str) return 'BAJA';
+  const s = String(str).toUpperCase();
+  if (s.includes('CRÍTICA') || s.includes('CRITICA')) return 'CRÍTICA';
+  if (s.includes('ALTA')) return 'ALTA';
+  if (s.includes('MEDIA')) return 'MEDIA';
+  return 'BAJA';
+}
+function lvl(v)  { return lvlNorm(v); }
+function avg(arr){ return arr.length ? arr.reduce((a,b)=>a+b,0)/arr.length : 0; }
+function pct(n,t){ return t ? Math.round(n/t*100) : 0; }
+function fmtDate(d){ return d ? String(d).slice(0,10) : '—'; }
+function trunc(s,n){ if(!s) return '—'; return String(s).length>n ? String(s).slice(0,n)+'…' : String(s); }
+function $i(id){ return document.getElementById(id); }
+
+// ═══════════════════════════════════════════════════
+// FETCH — JSONP primero, fetch como fallback
+// ═══════════════════════════════════════════════════
+function fetchJSONP(url) {
+  return new Promise((resolve, reject) => {
+    const cb = '__pp8cb' + Date.now();
+    const t  = setTimeout(() => { cleanup(); reject(new Error('Timeout')); }, 15000);
+    function cleanup() {
+      delete window[cb];
+      const el = document.getElementById('_pp8s');
+      if (el) el.remove();
+    }
+    window[cb] = data => { clearTimeout(t); cleanup(); resolve(data); };
+    const s = document.createElement('script');
+    s.id = '_pp8s';
+    s.onerror = () => { clearTimeout(t); cleanup(); reject(new Error('Script error')); };
+    s.src = url + '&callback=' + cb;
+    document.head.appendChild(s);
+  });
+}
+
+async function cargarDatos() {
+  if (state.loading) return;
+  state.loading = true;
+  const btn = $i('btnRefresh');
+  btn.disabled = true; btn.classList.add('spinning');
+  setStatus('loading', 'Conectando...');
+  $i('loadingOverlay').classList.add('vis');
+
+  const base = SCRIPT_URL + (SCRIPT_URL.includes('?') ? '&' : '?') + 'action=getData&pp=8';
+  let json = null, lastErr = '';
+
+  try {
+    json = await fetchJSONP(base);
+  } catch(e1) {
+    lastErr = 'JSONP: ' + e1.message;
+    try {
+      const r = await fetch(base, {cache:'no-store'});
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      json = await r.json();
+    } catch(e2) { lastErr += ' | ' + e2.message; }
+  }
+
+  if (json && json.status === 'ok') {
+    state.raw = json.data || [];
+    state.lastUpdate = new Date();
+    state.error = null;
+    setStatus('ok', '● En línea · ' + state.raw.length + ' registros');
+    $i('lastUpdateLabel').textContent = 'Actualizado: ' + state.lastUpdate.toLocaleTimeString('es-CO');
+    renderTodo();
+  } else {
+    state.error = json ? (json.mensaje || 'Respuesta inválida') : lastErr;
+    setStatus('err', '● Error · ' + state.error.slice(0,40));
+    $i('loadingText').textContent = '⚠ No se pudo conectar. Verifica la URL del Apps Script.';
+    setTimeout(() => $i('loadingOverlay').classList.remove('vis'), 3500);
+    dbgUpdate({total:0, geo:0, noGeo:0});
+  }
+
+  state.loading = false;
+  btn.disabled = false; btn.classList.remove('spinning');
+  $i('loadingOverlay').classList.remove('vis');
+  if (refreshTimer) clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(cargarDatos, REFRESH_INTERVAL);
+}
+
+function setStatus(tipo, txt) {
+  const el = $i('statusBadge');
+  el.className = 'tb-status' + (tipo==='err'?' err': tipo==='loading'?' loading':'');
+  $i('statusText').textContent = txt;
+}
+
+// ═══════════════════════════════════════════════════
+// PANEL DIAGNÓSTICO DEL MAPA
+// ═══════════════════════════════════════════════════
+function dbgUpdate({total, geo, noGeo}) {
+  $i('dbg-total').textContent = total;
+  $i('dbg-geo').textContent   = geo;
+  $i('dbg-geo').className     = 'dval ' + (geo > 0 ? 'ok' : 'err');
+  $i('dbg-nogeo').textContent = noGeo;
+  $i('dbg-nogeo').className   = 'dval ' + (noGeo > 0 ? 'warn' : 'ok');
+}
+
+// ═══════════════════════════════════════════════════
+// COMPUTE METRICS
+// ═══════════════════════════════════════════════════
+function computeMetrics(data) {
+  const total = data.length;
+  if (!total) return null;
+
+  const urgDist = {BAJA:0,MEDIA:0,ALTA:0,'CRÍTICA':0};
+  data.forEach(r => { urgDist[getUrgKey(r.URGENCIA_CALCULADA_AUTO||r.URGENCIA_INTERVENCION)]++; });
+
+  const scores   = data.map(r => parseFloat(r.SCORE_MANIFESTACIONES_0_8)||0);
+  const avgScore = avg(scores);
+  const mAvgs    = M_FIELDS.map(f => avg(data.map(r => lvl(r[f]))));
+
+  const sectors = [...new Set(data.map(r => {
+    const b = r.BARRIO_SECTOR||'';
+    return b.includes('—') ? b.split('—')[1].trim() : b.trim();
+  }).filter(Boolean))];
+
+  // Tendencia mensual
+  const byMonth = {};
+  data.forEach(r => {
+    const m = String(r.FECHA_LEVANTAMIENTO||r.TIMESTAMP_REGISTRO||'').slice(0,7);
+    if (!m) return;
+    if (!byMonth[m]) byMonth[m] = {BAJA:0,MEDIA:0,ALTA:0,'CRÍTICA':0};
+    byMonth[m][getUrgKey(r.URGENCIA_CALCULADA_AUTO||r.URGENCIA_INTERVENCION)]++;
+  });
+
+  // ─── PUNTOS EN MAPA (parseCoord robusto) ───
+  let geoOk = 0, geoFail = 0;
+  const mapPoints = [];
+
+  data.forEach(r => {
+    const rawLat = r.LATITUD;
+    const rawLng = r.LONGITUD;
+
+    // Si ambos campos están vacíos, omitir silenciosamente
+    if (!rawLat && !rawLng) { geoFail++; return; }
+
+    const lat = parseCoord(rawLat);
+    const lng = parseCoord(rawLng);
+
+    if (!isValidCoord(lat, lng)) {
+      // Log para depuración
+      console.warn(`⚠ Coord inválida | ficha:${r.CODIGO_FICHA} | lat_raw:"${rawLat}"→${lat} | lng_raw:"${rawLng}"→${lng}`);
+      geoFail++;
+      return;
+    }
+
+    geoOk++;
+    mapPoints.push({
+      lat, lng,
+      urgencia:   getUrgKey(r.URGENCIA_CALCULADA_AUTO||r.URGENCIA_INTERVENCION),
+      codigo:     r.CODIGO_FICHA||'—',
+      barrio:     r.BARRIO_SECTOR||'',
+      fecha:      r.FECHA_LEVANTAMIENTO||'',
+      score:      parseFloat(r.SCORE_MANIFESTACIONES_0_8)||0,
+      conclusion: trunc(r.CONCLUSION_GENERAL, 200)
+    });
+  });
+
+  console.log(`📍 Coordenadas: ${geoOk} válidas | ${geoFail} inválidas | ${total} total`);
+  dbgUpdate({total, geo: geoOk, noGeo: geoFail});
+
+  const alertas = data
+    .filter(r => ['CRÍTICA','ALTA'].includes(getUrgKey(r.URGENCIA_CALCULADA_AUTO||r.URGENCIA_INTERVENCION)))
+    .sort((a,b) => {
+      const o = {'CRÍTICA':0,'ALTA':1};
+      return (o[getUrgKey(a.URGENCIA_CALCULADA_AUTO||a.URGENCIA_INTERVENCION)]||2) -
+             (o[getUrgKey(b.URGENCIA_CALCULADA_AUTO||b.URGENCIA_INTERVENCION)]||2);
+    });
+
+  return {total, urgDist, avgScore, mAvgs, sectors, byMonth, mapPoints, geoOk, geoFail, alertas,
+          strategicResp: computeStrategicResponse(data, mAvgs, urgDist, total)};
+}
+
+// ═══════════════════════════════════════════════════
+// RESPUESTA ESTRATÉGICA
+// ═══════════════════════════════════════════════════
+function computeStrategicResponse(data, mAvgs, urgDist, total) {
+  const resp = [];
+  const pctCrit = pct(urgDist['CRÍTICA'], total);
+  const pctAlta = pct(urgDist.ALTA, total);
+
+  const ranked = mAvgs.map((v,i)=>({v,i})).sort((a,b)=>b.v-a.v);
+
+  ranked.slice(0,3).forEach((r,idx) => {
+    if (r.v < 1.2) return;
+    const priority = r.v >= 2.2 ? 'CRÍTICA' : r.v >= 1.6 ? 'ALTA' : 'MEDIA';
+    const cls = priority==='CRÍTICA' ? 'rc-crit' : priority==='ALTA' ? 'rc-alta' : 'rc-media';
+    resp.push({
+      priority, cls,
+      entity: 'OSCC + Alcaldía Local Suroriente + VIRTUS GLOBAL',
+      title: `Manifestación prioritaria: M${r.i+1} · ${M_LABELS[r.i]}`,
+      action: `Esta manifestación presenta el nivel promedio más alto del diagnóstico. Activar mesa de seguimiento focalizada y articulación interinstitucional según el protocolo de la Guía de Diligenciamiento.`,
+      metric: `M${r.i+1} promedio: ${r.v.toFixed(2)}/3 · ${data.filter(d=>['Alta','alta'].includes(d['m'+(r.i+1)+'_nivel'])).length} fichas en nivel Alto`
+    });
+  });
+
+  if (pctCrit >= 15 || (pctCrit+pctAlta) >= 45) resp.push({priority:'MEDIA',cls:'rc-media',
+    entity:'OSCC + Consejo Distrital de Seguridad',
+    title:'Presentación ante el Consejo Distrital de Seguridad',
+    action:`${pctCrit}% CRÍTICOS y ${pctAlta}% ALTOS justifican solicitud formal de recursos y operativos sostenidos.`,
+    metric:`${urgDist['CRÍTICA']+urgDist.ALTA} de ${total} registros en estado alto o crítico`});
+
+  return resp;
+}
+
+// ═══════════════════════════════════════════════════
+// RENDER ALL
+// ═══════════════════════════════════════════════════
+function renderTodo() {
+  const m = computeMetrics(state.raw);
+  if (!m) return;
+  renderKPIs(m);
+  renderSemaforo(m);
+  renderDonut(m);
+  renderManifBars(m);
+  renderTrend(m);
+  renderMapPoints(m);
+  renderAlertas(m);
+  renderStrategicResp(m);
+  renderAlertBanner(m);
+}
+
+function renderKPIs(m) {
+  $i('kpi-total').textContent    = m.total;
+  $i('kpi-criticas').textContent = m.urgDist['CRÍTICA'];
+  $i('kpi-criticas-pct').textContent = pct(m.urgDist['CRÍTICA'],m.total) + '% del total';
+  $i('kpi-altas').textContent    = m.urgDist.ALTA;
+  $i('kpi-altas-pct').textContent = pct(m.urgDist.ALTA,m.total) + '% del total';
+  $i('kpi-score').textContent    = m.avgScore.toFixed(1);
+  $i('kpi-geo').textContent      = m.geoOk;
+  $i('kpi-geo-sub').textContent  = m.geoFail > 0
+    ? `geo OK · ${m.geoFail} sin coords`
+    : 'georreferenciados';
+}
+
+function renderSemaforo(m) {
+  const pc = pct(m.urgDist['CRÍTICA'],m.total), pa = pct(m.urgDist.ALTA,m.total);
+  let n,i,c,d;
+  if (pc>=20||m.avgScore>=7.6.4) {n='CRÍTICA';i='🔴';c='critica';d=`${pc}% CRÍTICOS · Activación inmediata de protocolos.`;}
+  else if (pc>=10||pa>=30||m.avgScore>=7.6) {n='ALTA';i='🟠';c='alta';d=`${pc+pa}% en estado alto o crítico.`;}
+  else if (pa>=15||m.avgScore>=4.5) {n='MEDIA';i='🟡';c='media';d=`${pa}% ALTO. Intervención programada recomendada.`;}
+  else {n='BAJA';i='🟢';c='baja';d='Nivel bajo. Monitoreo periódico recomendado.';}
+  $i('semRing').className='sem-ring '+c;
+  $i('semIco').textContent=i; $i('semLevel').textContent=n;
+  $i('semScore').textContent=m.avgScore.toFixed(1)+'/18'; $i('semDesc').textContent=d;
+}
+
+function renderDonut(m) {
+  $i('donutTotal').textContent=m.total;
+  const labels=['Baja','Media','Alta','Crítica'];
+  const vals=[m.urgDist.BAJA,m.urgDist.MEDIA,m.urgDist.ALTA,m.urgDist['CRÍTICA']];
+  const colors=['#1A7A4A','#E06B1A','#C0392B','#8E2418'];
+  if (charts.donut) charts.donut.destroy();
+  charts.donut=new Chart($i('donutChart').getContext('2d'),{
+    type:'doughnut',
+    data:{labels,datasets:[{data:vals,backgroundColor:colors,borderWidth:0,hoverOffset:6}]},
+    options:{responsive:true,maintainAspectRatio:true,cutout:'72%',
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ${ctx.label}: ${ctx.parsed} (${pct(ctx.parsed,m.total)}%)`}}}}
+  });
+  $i('donutLegend').innerHTML=labels.map((l,i)=>`<div class="dl-item"><div class="dl-dot" style="background:${colors[i]}"></div><span class="dl-label">${l}</span><span class="dl-count">${vals[i]}</span></div>`).join('');
+}
+
+function renderManifBars(m) {
+  $i('manifBars').innerHTML=m.mAvgs.map((v,i)=>{
+    const p=(v/3*100).toFixed(0);
+    const col=v>=2?'#8E2418':v>=1.5?'#C0392B':v>=1?'#E06B1A':'#1A7A4A';
+    return `<div class="m-row"><div class="m-label">M${i+1} · ${M_LABELS[i]}</div><div class="m-bar-wrap"><div class="m-bar-fill" style="width:${p}%;background:${col}"></div></div><div class="m-val" style="color:${col}">${v.toFixed(1)}</div></div>`;
+  }).join('');
+}
+
+function renderTrend(m) {
+  const months=Object.keys(m.byMonth).sort();
+  if (!months.length) return;
+  const ds=[
+    {label:'Crítica',data:months.map(mo=>m.byMonth[mo]['CRÍTICA']||0),backgroundColor:'#8E2418',stack:'s'},
+    {label:'Alta',   data:months.map(mo=>m.byMonth[mo].ALTA||0),      backgroundColor:'#C0392B',stack:'s'},
+    {label:'Media',  data:months.map(mo=>m.byMonth[mo].MEDIA||0),     backgroundColor:'#E06B1A',stack:'s'},
+    {label:'Baja',   data:months.map(mo=>m.byMonth[mo].BAJA||0),      backgroundColor:'#1A7A4A',stack:'s'},
+  ];
+  const lbls=months.map(mo=>{const p=mo.split('-');return `${['','Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'][+p[1]]} ${p[0]}`;});
+  if (charts.trend) charts.trend.destroy();
+  charts.trend=new Chart($i('trendChart').getContext('2d'),{
+    type:'bar',data:{labels:lbls,datasets:ds},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:'rgba(26,40,64,.65)',font:{size:11}}},tooltip:{mode:'index',intersect:false}},
+      scales:{x:{stacked:true,ticks:{color:'rgba(26,40,64,.45)',font:{size:10}},grid:{color:'rgba(0,0,0,.06)'}},
+              y:{stacked:true,ticks:{color:'rgba(26,40,64,.45)',font:{size:10},stepSize:1},grid:{color:'rgba(0,0,0,.06)'}}}
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════════
+// RENDER MAP POINTS
+// ═══════════════════════════════════════════════════
+function renderMapPoints(m) {
+  if (!leafletMap) return;
+  if (markersLayer) { leafletMap.removeLayer(markersLayer); }
+  markersLayer = L.layerGroup().addTo(leafletMap);
+
+  if (m.mapPoints.length === 0) {
+    console.warn('⚠ No hay puntos válidos para mostrar en el mapa');
+    return;
+  }
+
+  // Conteo por urgencia para leyenda
+  const counts = {};
+  m.mapPoints.forEach(pt => { counts[pt.urgencia] = (counts[pt.urgencia]||0)+1; });
+
+  m.mapPoints.forEach(pt => {
+    const color  = URG_COLOR[pt.urgencia]||'#1A7A4A';
+    const isCrit = pt.urgencia==='CRÍTICA';
+    const isAlta = pt.urgencia==='ALTA';
+    const radius = isCrit ? 11 : isAlta ? 9 : 7;
+
+    // Anillo pulsante para CRÍTICA
+    if (isCrit) {
+      L.circleMarker([pt.lat, pt.lng], {
+        radius: radius+10, fillColor:'transparent',
+        color:color, weight:1.5, opacity:.45, fillOpacity:0, interactive:false
+      }).addTo(markersLayer);
+    }
+
+    const marker = L.circleMarker([pt.lat, pt.lng], {
+      radius, fillColor:color,
+      color: isCrit ? '#fff' : 'rgba(255,255,255,.7)',
+      weight: isCrit ? 2 : 1.5, opacity:1,
+      fillOpacity: isCrit ? 0.95 : isAlta ? 0.88 : 0.75
+    });
+
+    // Popup rico
+    const pctS = Math.round(pt.score/18*100);
+    const barHtml = `<div style="background:rgba(0,0,0,.08);border-radius:3px;height:5px;overflow:hidden;margin-top:4px;"><div style="background:linear-gradient(90deg,#1A7A4A,#E06B1A,#8E2418);width:${pctS}%;height:100%;border-radius:3px;"></div></div>`;
+    const sName = pt.barrio.includes('—') ? pt.barrio.split('—').pop().trim() : pt.barrio||'Rebolo';
+    const emojiUrg = pt.urgencia==='CRÍTICA'?'🔴':pt.urgencia==='ALTA'?'🟠':pt.urgencia==='MEDIA'?'🟡':'🟢';
+
+    marker.bindPopup(`
+      <div style="font-family:Montserrat,sans-serif;font-size:12px;min-width:250px;background:#001833;color:#fff;border-radius:10px;padding:14px 16px;">
+        <div style="font-weight:800;color:#C8A84B;font-size:13px;margin-bottom:3px;">📋 ${pt.codigo}</div>
+        <div style="font-size:10px;color:rgba(255,255,255,.45);margin-bottom:8px;">📅 ${pt.fecha} &nbsp;·&nbsp; 📍 ${sName}</div>
+        <div style="display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;background:${color}22;color:${color};border:1px solid ${color}44;margin-bottom:8px;">
+          ${emojiUrg} ${pt.urgencia}
+        </div>
+        <div style="font-size:11px;color:rgba(255,255,255,.45);margin-bottom:1px;">Score: ${pt.score}/18</div>
+        ${barHtml}
+        <div style="font-size:10.5px;color:rgba(255,255,255,.5);line-height:1.6;margin-top:9px;border-top:1px solid rgba(255,255,255,.08);padding-top:8px;">${pt.conclusion}</div>
+        <div style="font-size:9px;color:rgba(255,255,255,.2);margin-top:6px;">📍 ${pt.lat.toFixed(6)}, ${pt.lng.toFixed(6)}</div>
+      </div>
+    `, {maxWidth:290, className:'pp8-popup'});
+
+    marker.addTo(markersLayer);
+  });
+
+  // Actualizar leyenda del mapa
+  const legEl = $i('mapLegendCounts');
+  if (legEl) {
+    legEl.innerHTML = ['CRÍTICA','ALTA','MEDIA','BAJA']
+      .filter(k => counts[k])
+      .map(k=>`<span style="color:${URG_COLOR[k]}">${counts[k]} ${k.toLowerCase()}</span>`)
+      .join(' · ') + ` <span style="color:rgba(255,255,255,.3)"> | ${m.mapPoints.length} total</span>`;
+  }
+
+  // Ajustar vista del mapa a los puntos
+  const lats = m.mapPoints.map(p=>p.lat);
+  const lngs = m.mapPoints.map(p=>p.lng);
+  const bounds = L.latLngBounds(
+    [Math.min(...lats)-0.0015, Math.min(...lngs)-0.0015],
+    [Math.max(...lats)+0.0015, Math.max(...lngs)+0.0015]
+  );
+  leafletMap.fitBounds(bounds, {padding:[35,35], maxZoom:16});
+}
+
+function renderAlertas(m) {
+  $i('alertasCount').textContent = m.alertas.length + ' alertas';
+  const tb = $i('alertasBody');
+  if (!m.alertas.length) {
+    tb.innerHTML='<tr><td colspan="9" style="text-align:center;padding:24px;color:var(--ink3);">Sin alertas activas</td></tr>';
+    return;
+  }
+  tb.innerHTML = m.alertas.slice(0,25).map(r => {
+    const uk = getUrgKey(r.URGENCIA_CALCULADA_AUTO||r.URGENCIA_INTERVENCION);
+    const s  = parseFloat(r.SCORE_MANIFESTACIONES_0_8)||0;
+    return `<tr>
+      <td class="mono">${r.CODIGO_FICHA||'—'}</td>
+      <td>${fmtDate(r.FECHA_LEVANTAMIENTO)}</td>
+      <td style="max-width:130px;overflow:hidden;text-overflow:ellipsis;">${trunc(r.BARRIO_SECTOR,32)}</td>
+      <td><div class="score-bar-wrap"><div class="score-bar"><div class="score-bar-fill" style="width:${(s/18*100).toFixed(0)}%"></div></div><span style="font-size:.78em;font-weight:700;min-width:26px;color:var(--ink)">${s}</span></div></td>
+      <td style="color:${URG_COLOR[getUrgKey(r.m1_nivel)]||'var(--ink3)'};">${r.m1_nivel||'—'}</td>
+      <td style="color:${URG_COLOR[getUrgKey(r.m2_nivel)]||'var(--ink3)'};">${r.m2_nivel||'—'}</td>
+      <td style="color:${URG_COLOR[getUrgKey(r.m3_nivel)]||'var(--ink3)'};">${r.m3_nivel||'—'}</td>
+      <td><span class="urg-pill ${URG_CLASS[uk]||'up-baja'}">${uk}</span></td>
+      <td style="max-width:200px;font-size:.75em;color:var(--ink3);">${trunc(r.ACCIONES_A_ACTIVAR,80)}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderStrategicResp(m) {
+  const el = $i('respGrid');
+  if (!m.strategicResp.length) {
+    el.innerHTML='<div class="empty-state"><div class="es-ico">✅</div><p>Sin alertas estratégicas críticas en este período.</p></div>';
+    return;
+  }
+  el.innerHTML = m.strategicResp.map((r,i)=>`
+    <div class="resp-card ${r.cls}">
+      <div class="resp-num">${String(i+1).padStart(2,'0')}</div>
+      <div class="resp-priority">${r.priority} PRIORIDAD</div>
+      <div class="resp-title">${r.title}</div>
+      <div class="resp-entity">🏛️ ${r.entity}</div>
+      <div class="resp-action">${r.action}</div>
+      <div class="resp-metric">📊 ${r.metric}</div>
+    </div>`).join('');
+}
+
+function renderAlertBanner(m) {
+  const n = m.urgDist['CRÍTICA'];
+  const b = $i('alertBanner');
+  if (n>0) {
+    b.classList.add('vis');
+    $i('alertText').innerHTML=`<strong>🚨 ALERTA:</strong> <strong>${n} registros CRÍTICOS</strong> en Barrio Rebolo requieren activación inmediata de protocolos. Score promedio: <strong>${m.avgScore.toFixed(1)}/24</strong>.`;
+  } else b.classList.remove('vis');
+}
+
+// ═══════════════════════════════════════════════════
+// INIT MAPA
+// ═══════════════════════════════════════════════════
+function initMap() {
+  leafletMap = L.map('map', {
+    center: [10.9668, -74.7820],
+    zoom: 14,
+    zoomControl: true
+  });
+
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    attribution:'© OpenStreetMap © CARTO', maxZoom:19, subdomains:'abcd'
+  }).addTo(leafletMap);
+
+  loadReboloPolygon();
+}
+
+// ═══════════════════════════════════════════════════
+// POLÍGONO REBOLO — 18 sectores reales del GeoJSON
+// ═══════════════════════════════════════════════════
+async function loadReboloPolygon() {
+  try {
+    const resp = await fetch(GEOJSON_URL, {cache:'force-cache'});
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const gj = await resp.json();
+
+    // Filtro exacto por BARRIO === 'REBOLO'
+    const rebolo = {
+      type:'FeatureCollection',
+      features: gj.features.filter(f => f.properties?.BARRIO === 'REBOLO')
+    };
+
+    if (rebolo.features.length === 0) throw new Error('No features REBOLO encontrados');
+
+    console.log(`✅ GeoJSON Rebolo: ${rebolo.features.length} sectores`);
+    $i('dbg-poly').textContent  = rebolo.features.length + ' sectores ✓';
+    $i('dbg-poly').className    = 'dval ok';
+
+    // Relleno base del barrio
+    L.geoJSON(rebolo, {
+      style: {color:'#C8A84B', weight:2, fillColor:'#C8A84B', fillOpacity:0.07, dashArray:'6 3'}
+    }).addTo(leafletMap);
+
+    // Sectores interactivos
+    L.geoJSON(rebolo, {
+      style: {color:'rgba(200,168,75,.4)', weight:1, fillColor:'transparent', fillOpacity:0},
+      onEachFeature: (f, layer) => {
+        const sec  = f.properties.SECTOR || '?';
+        const area = ((f.properties.Shape__Area||0)/10000).toFixed(2);
+        layer.bindTooltip(
+          `<b style="color:#C8A84B">Rebolo · Sector ${sec}</b><br><span style="font-size:11px;color:#aaa">Área aprox: ${area} ha</span>`,
+          {className:'rebolo-tip', sticky:true}
+        );
+        layer.on('mouseover', ()=>layer.setStyle({fillColor:'#C8A84B',fillOpacity:.18,weight:2.5}));
+        layer.on('mouseout',  ()=>layer.setStyle({fillColor:'transparent',fillOpacity:0,weight:1}));
+      }
+    }).addTo(leafletMap);
+
+    // Centro inicial en el barrio
+    leafletMap.fitBounds(
+      L.geoJSON(rebolo).getBounds(),
+      {padding:[30,30]}
+    );
+
+  } catch(e) {
+    console.warn('GeoJSON Rebolo no cargó:', e.message, '— usando polígono manual');
+    $i('dbg-poly').textContent = 'Error: ' + e.message;
+    $i('dbg-poly').className   = 'dval err';
+    addManualPolygon();
+  }
+}
+
+function addManualPolygon() {
+  const coords = [
+    [10.9708,-74.7895],[10.9715,-74.7840],[10.9710,-74.7775],
+    [10.9690,-74.7755],[10.9650,-74.7750],[10.9610,-74.7760],
+    [10.9580,-74.7790],[10.9560,-74.7840],[10.9560,-74.7890],
+    [10.9580,-74.7920],[10.9630,-74.7930],[10.9680,-74.7920],[10.9708,-74.7895]
+  ];
+  L.polygon(coords,{color:'#C8A84B',weight:2.5,fillColor:'#C8A84B',fillOpacity:.08,dashArray:'8 4'}).addTo(leafletMap);
+}
+
+// ═══════════════════════════════════════════════════
+// START
+// ═══════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  initMap();
+  cargarDatos();
+});
+</script>
+</body>
+</html>
