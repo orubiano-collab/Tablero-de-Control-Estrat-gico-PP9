@@ -735,7 +735,7 @@ function renderKPIs(m) {
 function renderSemaforo(m) {
   const pc = pct(m.urgDist['CRÍTICA'],m.total), pa = pct(m.urgDist.ALTA,m.total);
   let n,i,c,d;
-  if (pc>=20||m.avgScore>=7.6.4) {n='CRÍTICA';i='🔴';c='critica';d=`${pc}% CRÍTICOS · Activación inmediata de protocolos.`;}
+  if (pc>=20||m.avgScore>=10.4) {n='CRÍTICA';i='🔴';c='critica';d=`${pc}% CRÍTICOS · Activación inmediata de protocolos.`;}
   else if (pc>=10||pa>=30||m.avgScore>=7.6) {n='ALTA';i='🟠';c='alta';d=`${pc+pa}% en estado alto o crítico.`;}
   else if (pa>=15||m.avgScore>=4.5) {n='MEDIA';i='🟡';c='media';d=`${pa}% ALTO. Intervención programada recomendada.`;}
   else {n='BAJA';i='🟢';c='baja';d='Nivel bajo. Monitoreo periódico recomendado.';}
